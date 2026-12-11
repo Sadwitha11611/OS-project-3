@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CS4348 Project 3""" 
+"""Persistent degree-10 B-tree index, CS4348 Project 3."""
 import argparse
 from bisect import bisect_left
 import csv
@@ -100,3 +100,90 @@ class Index:
         self.write(node)
         self.header()
         return node
+
+    def search(self, key):
+        bid = self.root
+        parent = 0
+        while bid:
+            node = self.read(bid)
+            if node.parent != parent:
+                raise ValueError('invalid parent pointer')
+            i = bisect_left(node.keys, key)
+            if i < len(node.keys) and node.keys[i] == key:
+                return node.values[i]
+            parent = bid
+            bid = node.children[i] if node.children else 0
+            del node
+        return None
+
+    def split(self, parent, child, i):
+        # Exactly three nodes: parent, full child, new right sibling.
+        middle_key, middle_value = child.keys[T-1], child.values[T-1]
+        right = self.allocate(parent.id, child.keys[T:], child.values[T:], child.children[T:])
+        child.keys = child.keys[:T-1]
+        child.values = child.values[:T-1]
+        child.children = child.children[:T]
+        parent.keys.insert(i, middle_key)
+        parent.values.insert(i, middle_value)
+        parent.children.insert(i+1, right.id)
+        self.write(child)
+        self.write(parent)
+        # Return only scalar IDs, so caller can release nodes before reparenting.
+        return right.id, tuple(right.children)
+
+    def reparent(self, right_id, moved):
+        for bid in moved:
+            node = self.read(bid)
+            node.parent = right_id
+            self.write(node)
+            del node
+
+    def insert(self, key, value):
+        # Duplicate policy: replace the value of an existing key.
+        if not self.root:
+            node = self.allocate(0, [key], [value], [])
+            self.root = node.id
+            self.header()
+            return
+        # Check duplicates before structural changes.
+        bid = self.root
+        while bid:
+            node = self.read(bid)
+            i = bisect_left(node.keys, key)
+            if i < len(node.keys) and node.keys[i] == key:
+                node.values[i] = value
+                self.write(node)
+                return
+            bid = node.children[i] if node.children else 0
+            del node
+        node = self.read(self.root)
+        if len(node.keys) == MAX:
+            parent = self.allocate(0, [], [], [node.id])
+            node.parent = parent.id
+            self.root = parent.id
+            right_id, moved = self.split(parent, node, 0)
+            self.header()
+            del parent, node
+            self.reparent(right_id, moved)
+        else:
+            del node
+        bid = self.root
+        while True:
+            node = self.read(bid)
+            i = bisect_left(node.keys, key)
+            if not node.children:
+                node.keys.insert(i, key)
+                node.values.insert(i, value)
+                self.write(node)
+                return
+            child = self.read(node.children[i])
+            if child.parent != node.id:
+                raise ValueError('invalid parent pointer')
+            if len(child.keys) == MAX:
+                right_id, moved = self.split(node, child, i)
+                bid = right_id if key > node.keys[i] else child.id
+                del node, child
+                self.reparent(right_id, moved)
+            else:
+                bid = child.id
+                del node, child
