@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Persistent degree-10 B-tree index, CS4348 Project 3."""
+"""CS4348 Project 3."""
 import argparse
 from bisect import bisect_left
 import csv
@@ -117,7 +117,6 @@ class Index:
         return None
 
     def split(self, parent, child, i):
-        # Exactly three nodes: parent, full child, new right sibling.
         middle_key, middle_value = child.keys[T-1], child.values[T-1]
         right = self.allocate(parent.id, child.keys[T:], child.values[T:], child.children[T:])
         child.keys = child.keys[:T-1]
@@ -128,7 +127,6 @@ class Index:
         parent.children.insert(i+1, right.id)
         self.write(child)
         self.write(parent)
-        # Return only scalar IDs, so caller can release nodes before reparenting.
         return right.id, tuple(right.children)
 
     def reparent(self, right_id, moved):
@@ -139,13 +137,12 @@ class Index:
             del node
 
     def insert(self, key, value):
-        # Duplicate policy: replace the value of an existing key.
         if not self.root:
             node = self.allocate(0, [key], [value], [])
             self.root = node.id
             self.header()
             return
-        # Check duplicates before structural changes.
+
         bid = self.root
         while bid:
             node = self.read(bid)
@@ -187,3 +184,23 @@ class Index:
             else:
                 bid = child.id
                 del node, child
+
+    def pairs(self):
+
+        stack = [(self.root, 0)] if self.root else []
+        while stack:
+            bid, pos = stack.pop()
+            node = self.read(bid)
+            n = len(node.keys)
+            if pos > 2*n:
+                del node
+                continue
+            stack.append((bid, pos+1))
+            if pos % 2 == 0:
+                if node.children:
+                    stack.append((node.children[pos//2], 0))
+                del node
+            else:
+                pair = node.keys[pos//2], node.values[pos//2]
+                del node
+                yield pair
