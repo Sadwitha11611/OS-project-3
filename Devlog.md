@@ -14,3 +14,13 @@ I started by defining constants for the block size, minimum degree, maximum numb
 After setting up the basic structure of the B-Tree, I started working on how to store it in a file without keeping the entire tree in memory. I decided to use Python's `struct` module to store integers in the required 8-byte big-endian format. I first worked on creating the index file and storing the magic number, root block ID, and next available block ID in the first 512-byte block. After that, I worked on reading and writing individual nodes using their block IDs.
 
 While working on this part, I figured out that I could access a specific node by multiplying its block ID by 512. Since each node takes up 488 bytes, I filled the remaining 24 bytes with zeros to maintain the required block size. I also added a function to allocate new blocks and update the header whenever a new block is created. Finally, I added a few validation checks to handle invalid files and node information and made sure that creating a new index file would not overwrite an existing one.
+
+## 12-11-2026  1:43PM
+
+### Planning the search and insertion operations:
+
+After completing the file structure, I started working on the search and insert operations. I decided to use `bisect_left()` to find the position of a key within a node. If the key is not found, the search continues through the appropriate child until it finds the key or reaches a leaf node. I also worked on handling insertion into an empty tree by creating a root node. Since the project does not specify how to handle duplicate keys, I decided to update the existing value instead of inserting the same key again.
+
+I found the insertion part more challenging because each node can only hold 19 keys. I had to figure out how to split a full node, move the middle key and value to the parent, and distribute the remaining entries between two nodes. I also needed to handle situations where the root node becomes full.
+
+One of the main things I had to keep in mind was the three-node memory limit, especially when updating the parent pointers of the children after splitting a node. To handle this, I decided to return only the necessary block IDs from the `split()` function and release the nodes before updating the parent pointers using `reparent()`.
