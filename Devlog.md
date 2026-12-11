@@ -15,7 +15,7 @@ After setting up the basic structure of the B-Tree, I started working on how to 
 
 While working on this part, I figured out that I could access a specific node by multiplying its block ID by 512. Since each node takes up 488 bytes, I filled the remaining 24 bytes with zeros to maintain the required block size. I also added a function to allocate new blocks and update the header whenever a new block is created. Finally, I added a few validation checks to handle invalid files and node information and made sure that creating a new index file would not overwrite an existing one.
 
-## 12-11-2026  1:43PM
+## 12-11-2026 1:43PM
 
 ### Planning the search and insertion operations:
 
@@ -24,3 +24,11 @@ After completing the file structure, I started working on the search and insert 
 I found the insertion part more challenging because each node can only hold 19 keys. I had to figure out how to split a full node, move the middle key and value to the parent, and distribute the remaining entries between two nodes. I also needed to handle situations where the root node becomes full.
 
 One of the main things I had to keep in mind was the three-node memory limit, especially when updating the parent pointers of the children after splitting a node. To handle this, I decided to return only the necessary block IDs from the `split()` function and release the nodes before updating the parent pointers using `reparent()`.
+
+## 12-11-2026 3:42PM
+
+### Planning how to traverse the B-Tree:
+
+The print and extract commands need to access every key/value pair in the index. I planned to implement a common traversal function for both commands so that I would not need to write the same logic twice. I also needed to make sure that traversing the tree would not keep all the parent nodes in memory. A recursive traversal that retains node objects could exceed the memory limit when the tree becomes larger.
+
+The `pairs()` function uses a stack to store block IDs and traversal positions instead of storing the actual nodes. It reads a node when needed and visits its children and keys in the correct order. Each node is released before the next iteration or before yielding a key/value pair. This allows the print and extract commands to receive the key/value pairs in sorted order.
