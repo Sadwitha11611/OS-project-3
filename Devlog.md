@@ -46,5 +46,12 @@ After connecting all six commands, I started working on testing the program to m
 
 I created a separate test_project3.py file with three test methods to check the command-line operations, error handling, and larger B-Trees. I realized that inserting only a few keys would not be enough to properly test node splitting, so I included a test that inserts 5,000 keys in random order. I also included checks for whether the data remains correct after reopening the index file and whether the entries are returned in sorted order.
 
+## 12-11-2026 8:06 PM
+
+### Final review of the project:
+
+After completing the implementation and testing, I went back through the project description and grading rubric to make sure I had covered all the requirements. I also worked on the `README.md` file, where I included instructions on how to run each command. Before submitting, I wanted to make sure that all the required files, including the source code, README, and development log, were included in Git.
+
+Overall, this project helped me better understand how B-Trees work and how they can be used to store and retrieve data from a binary file. I also learned how to work with larger amounts of data without loading everything into memory and understood why memory management is important when developing programs.
 
 
