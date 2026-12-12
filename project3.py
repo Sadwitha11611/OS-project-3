@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CS4348 Project 3."""
+""" CS4348 Project 3 """
 import argparse
 from bisect import bisect_left
 import csv
@@ -117,6 +117,7 @@ class Index:
         return None
 
     def split(self, parent, child, i):
+  
         middle_key, middle_value = child.keys[T-1], child.values[T-1]
         right = self.allocate(parent.id, child.keys[T:], child.values[T:], child.children[T:])
         child.keys = child.keys[:T-1]
@@ -127,6 +128,7 @@ class Index:
         parent.children.insert(i+1, right.id)
         self.write(child)
         self.write(parent)
+
         return right.id, tuple(right.children)
 
     def reparent(self, right_id, moved):
@@ -137,6 +139,7 @@ class Index:
             del node
 
     def insert(self, key, value):
+
         if not self.root:
             node = self.allocate(0, [key], [value], [])
             self.root = node.id
@@ -186,7 +189,7 @@ class Index:
                 del node, child
 
     def pairs(self):
-
+    
         stack = [(self.root, 0)] if self.root else []
         while stack:
             bid, pos = stack.pop()
@@ -204,3 +207,56 @@ class Index:
                 pair = node.keys[pos//2], node.values[pos//2]
                 del node
                 yield pair
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest='command', required=True)
+    for name, args in {'create': [], 'insert': ['key','value'], 'search': ['key'],
+                       'load': ['csv_file'], 'print': [], 'extract': ['csv_file']}.items():
+        p = sub.add_parser(name)
+        p.add_argument('index')
+        for arg in args:
+            p.add_argument(arg)
+    a = parser.parse_args(argv)
+    try:
+        if a.command == 'create':
+            Index.create(a.index)
+            return 0
+        mode = 'r+b' if a.command in ('insert','load') else 'rb'
+        with open(a.index, mode) as f:
+            tree = Index(f)
+            if a.command == 'insert':
+                tree.insert(uint(a.key), uint(a.value))
+            elif a.command == 'search':
+                key = uint(a.key)
+                value = tree.search(key)
+                if value is None:
+                    raise ValueError(f'key {key} not found')
+                print(f'{key},{value}')
+            elif a.command == 'load':
+                with open(a.csv_file, newline='', encoding='utf-8') as source:
+                    if os.path.samestat(os.fstat(f.fileno()), os.fstat(source.fileno())):
+                        raise ValueError('CSV cannot be the index itself')
+                    for line, row in enumerate(csv.reader(source, strict=True), 1):
+                        if len(row) != 2:
+                            raise ValueError(f'CSV line {line}: expected two fields')
+                        try:
+                            key, value = (uint(x.strip()) for x in row)
+                        except ValueError as exc:
+                            raise ValueError(f'CSV line {line}: {exc}') from exc
+                        tree.insert(key, value)
+            elif a.command == 'print':
+                for key, value in tree.pairs():
+                    print(f'{key},{value}')
+            elif a.command == 'extract':
+                with open(a.csv_file, 'x', newline='', encoding='utf-8') as dest:
+                    csv.writer(dest, lineterminator='\n').writerows(tree.pairs())
+        return 0
+    except (OSError, ValueError, csv.Error, struct.error) as exc:
+        print(f'Error: {exc}', file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
