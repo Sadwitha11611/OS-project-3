@@ -32,3 +32,10 @@ One of the main things I had to keep in mind was the three-node memory limit, es
 The print and extract commands need to access every key/value pair in the index. I planned to implement a common traversal function for both commands so that I would not need to write the same logic twice. I also needed to make sure that traversing the tree would not keep all the parent nodes in memory. A recursive traversal that retains node objects could exceed the memory limit when the tree becomes larger.
 
 The `pairs()` function uses a stack to store block IDs and traversal positions instead of storing the actual nodes. It reads a node when needed and visits its children and keys in the correct order. Each node is released before the next iteration or before yielding a key/value pair. This allows the print and extract commands to receive the key/value pairs in sorted order.
+
+## 12-11-2026 5:17PM
+
+### Planning the command-line commands:
+
+After completing the B-Tree operations, I started working on connecting them to the command-line interface so that users could interact with the program. I decided to use Python's `argparse` module to handle the six commands: create, insert, search, load, print, and extract. I worked on the `main()` function to connect each command to its corresponding operation. For the load command, I decided to read the CSV file one row at a time instead of loading the entire file into memory. Since I had already implemented the `pairs()` function, I was able to reuse it for both the print and extract commands.
+
