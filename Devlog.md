@@ -39,3 +39,12 @@ The `pairs()` function uses a stack to store block IDs and traversal positions i
 
 After completing the B-Tree operations, I started working on connecting them to the command-line interface so that users could interact with the program. I decided to use Python's `argparse` module to handle the six commands: create, insert, search, load, print, and extract. I worked on the `main()` function to connect each command to its corresponding operation. For the load command, I decided to read the CSV file one row at a time instead of loading the entire file into memory. Since I had already implemented the `pairs()` function, I was able to reuse it for both the print and extract commands.
 
+## 12-11-2026 6:46PM
+
+### Planning the tests:
+After connecting all six commands, I started working on testing the program to make sure everything worked as expected. I first focused on the basic operations, such as creating an index file, inserting and searching for keys, loading data from a CSV file, printing the stored entries, and extracting them into another file. I also wanted to see how the program would handle situations like duplicate keys, missing files, invalid integers, missing arguments, and existing output files.
+
+I created a separate test_project3.py file with three test methods to check the command-line operations, error handling, and larger B-Trees. I realized that inserting only a few keys would not be enough to properly test node splitting, so I included a test that inserts 5,000 keys in random order. I also included checks for whether the data remains correct after reopening the index file and whether the entries are returned in sorted order.
+
+
+
